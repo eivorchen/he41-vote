@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f7f9f8">
 <meta name="page-type" content="software"><meta name="site-kind" content="software">
 <meta name="description" content="扫码进入会议，选择推优入党或团员评议，核对后提交。">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BEXwOQg/cV4X9Uaqt3i9fqwsYsMfe/p7tE8FAd6qXKg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://jblgdssciczrxtdkcrfh.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S78ZD9oWCHFVFX7bnfXOhOx0+m5GNFCc/adYugVnoHc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://jblgdssciczrxtdkcrfh.supabase.co; base-uri 'none'; form-action 'none'">
 <title>现场投票</title><link rel="icon" href="data:,"><style>:root {
   color-scheme: light;
   --page: #f7f9f8;
@@ -34,6 +34,7 @@
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, ul { margin: 0; }
 body { min-width: 280px; }
+html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 body.confirming { overflow: hidden; }
 button, input { font: inherit; color: inherit; }
 button {
@@ -86,7 +87,7 @@ h2 + p { margin-top: 6px; font-size: .94rem; }
   width: min(100%, calc(var(--content) + 2 * var(--gutter)));
   margin: 0 auto;
   padding: calc(24px + env(safe-area-inset-top, 0px)) var(--gutter) 32px;
-  animation: arrive .25s ease-out;
+  animation: fade-in .2s ease-out;
 }
 #app.voting { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 header { display: flex; align-items: center; gap: 12px; margin-bottom: 23px; }
@@ -272,15 +273,16 @@ dialog .pair button { padding-inline: 7px; }
   pointer-events: none;
   z-index: 2;
 }
+@keyframes fade-in { from { opacity: .7; } to { opacity: 1; } }
 @keyframes arrive { from { opacity: .15; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @media (min-width: 700px) {
   #app { padding-top: clamp(40px, 7vh, 78px); }
   .person { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: 12px; padding-top: 26px; margin-top: 26px; }
   .person h3 { margin: 0; }
-  .dock { border: 0; box-shadow: none; background: transparent; padding-block: 0 24px; pointer-events: none; }
-  .actions { background: white; border: 1px solid var(--line); border-radius: 17px; padding: 14px 20px; box-shadow: 0 6px 22px rgb(8 46 51 / 8%); pointer-events: auto; }
-  #app.voting { padding-bottom: 136px; }
+  .dock { position: sticky; margin-top: 22px; border: 0; padding: 0 0 22px; box-shadow: none; background: var(--page); }
+  .actions { background: white; border: 1px solid var(--line); border-radius: 17px; padding: 14px 20px; box-shadow: 0 6px 22px rgb(8 46 51 / 8%); }
+  #app.voting { padding-bottom: 0; }
   .join, .waiting { padding-block: 52px; }
 }
 @media (max-width: 510px) {
@@ -430,7 +432,7 @@ dialog .pair button { padding-inline: 7px; }
       </div>`).join("")}
   </div>`}function Oe(){return`<div class="paper ballot">
     <div class="review-head">
-      <div><h2>\u6700\u591A\u9009\u62E9 4 \u4EBA</h2><p>\u53EF\u4EE5\u9009\u81EA\u5DF1\uFF0C\u70B9\u5DF2\u9009\u59D3\u540D\u53EF\u53D6\u6D88\u3002</p></div>
+      <div><h2>\u6700\u591A\u9009\u62E9 4 \u4EBA</h2><p>\u53EF\u9009\u81EA\u5DF1\uFF0C\u518D\u70B9\u4E00\u6B21\u53EF\u53D6\u6D88\u3002</p></div>
       <button id="abstain" aria-pressed="${n}"><i>${m(k)}</i>\u672C\u8F6E\u5F03\u9009</button>
     </div>
     <div class="names" role="group" aria-label="\u8BC4\u8BAE\u540D\u5355">${u.review.map((e,a)=>`
