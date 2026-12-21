@@ -1,0 +1,12 @@
+node_modules/
+.private/
+.env*
+!.env.example
+.DS_Store
+.taste-skill/
+*.xls
+*.xlsx
+*.csv
+*.log
+*.zip
+test-results/
