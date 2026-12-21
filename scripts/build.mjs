@@ -34,6 +34,7 @@ if(host) {
 js=js.replace(/<\/script/gi,'<\\/script');
 const integrity=createHash('sha256').update(js).digest('base64');
 const csp=`default-src 'none'; script-src 'sha256-${integrity}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src ${new URL(API_URL).origin}; base-uri 'none'; form-action 'none'`;
+const licenses=(await readFile("THIRD_PARTY.md","utf8")).replaceAll("--","- -");
 const html=`<!doctype html>
 <html lang="zh-CN" data-type="software">
 <head><meta charset="utf-8">
@@ -45,7 +46,7 @@ const html=`<!doctype html>
 <meta name="description" content="扫码进入会议，选择推优入党或团员评议，核对后提交。">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <title>${title}</title><link rel="icon" href="data:,"><style>${css}</style>
-</head><body><main id="app"><noscript>请启用 JavaScript 后重新打开。</noscript></main><script>${js}</script></body></html>`;
+</head><body><main id="app"><noscript>请启用 JavaScript 后重新打开。</noscript></main><script>${js}</script><!--${licenses}--></body></html>`;
 await writeFile(dest,html,{mode:host?0o600:0o644});
 if(host)await chmod(dest,0o600);
 console.log(name,Buffer.byteLength(html),'bytes');

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { API_URL, ballotUrl } from '../src/config.js';
 import { randomKey, seal, meetingId, request, ranked } from '../src/core.js';
 
@@ -112,7 +112,7 @@ async function submit(page, round) {
 async function run() {
   console.log('手机端验收会议 ID', id);
   await host('create', { n: review.length, box });
-  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  browser = process.env.WEBKIT ? await webkit.launch({headless:true}) : await chromium.launch({channel:"chrome",headless:true});
   const phone = await client(390, 844);
   for (const r of ['party', 'review']) await phase(phone, r, 'ready');
   assert.equal(await phone.locator('#preview').count(), 0);

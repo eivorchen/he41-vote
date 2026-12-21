@@ -1,5 +1,5 @@
 import {
-  createElement, Vote, UserRoundCheck, UsersRound, Clock3, LockKeyhole, Check, X,
+  createElement, Vote, Clock3, LockKeyhole, Check, X,
   RefreshCw, ScanLine, ShieldCheck, WifiOff, CircleAlert, LoaderCircle, CircleCheck,
 } from 'lucide'
 import { getStatus, submitVote, readKey, openLink } from './client.js'
@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id)
 const rounds = ['party', 'review']
 const titles = { party: '推优入党', review: '团员评议' }
 const labels = { ready: '待开始', open: '投票中', closed: '已结束', done: '已投票' }
-const icons = { party: UserRoundCheck, review: UsersRound }
+
 const icon = node => createElement(node, { 'aria-hidden': 'true', focusable: 'false' }).outerHTML
 const html = value => String(value).replace(/[&<>"']/g, ch => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -40,7 +40,7 @@ function restoreRound() {
 function heading(title, refresh = true) {
   return `<header>
     <div class="emblem">${icon(Vote)}</div>
-    <h1>${html(title)}</h1>
+    <h1>${html(title)}</h1>${refresh ? privacy : ''}
     ${refresh ? `<button class="refresh" id="refresh">${icon(RefreshCw)}<span>刷新</span></button>` : ''}
   </header>`
 }
@@ -54,13 +54,13 @@ function tabs() {
   return `<nav aria-label="投票栏目">${rounds.map(r => {
     const state = data ? phase(r) : ''
     return `<button data-round="${r}" aria-pressed="${round === r}" aria-controls="panel">
-      ${icon(icons[r])}<span>${titles[r]}</span>
+      <span>${titles[r]}</span>
       ${state ? `<small class="${state}" data-status="${r}">${labels[state]}</small>` : ''}
     </button>`
   }).join('')}</nav>`
 }
 
-const privacy = `<footer>${icon(ShieldCheck)}<p>匿名投票，不登记身份。浏览器标记用于本轮防重复，设备特征仅用于提醒。</p></footer>`
+const privacy = `<details id="privacy"><summary>匿名投票</summary><div>${icon(ShieldCheck)}<p>不登记投票人姓名或学号。每轮用浏览器标记防止重复，设备特征仅作提醒。主持人只看汇总。</p></div></details>`
 const dialog = document.createElement('dialog')
 dialog.id = 'confirmation'
 dialog.setAttribute('aria-labelledby', 'confirm-title')
@@ -79,16 +79,16 @@ function entrance() {
   app.innerHTML = `${heading('现场投票', false)}${tabs()}
     <section id="panel" class="paper join">
       <div class="stamp">${icon(ScanLine)}</div>
-      <h2>请扫描现场二维码</h2>
-      <p>用手机扫码进入会议，两项投票共用一个入口。</p>
+      <h2>扫描现场二维码</h2>
+
       <form id="join">
-        <label for="meeting-link">也可以粘贴会议链接或密钥</label>
+        <label for="meeting-link">或粘贴会议链接</label>
         <input id="meeting-link" placeholder="会议链接或密钥" autocomplete="off" autocapitalize="off"
           spellcheck="false" maxlength="1024" required>
         <p id="invalid" role="alert"></p>
         <button class="primary" type="submit">进入${titles[round]}</button>
       </form>
-    </section>${privacy}`
+    </section>`
   $('join').addEventListener('submit', e => {
     e.preventDefault()
     try { sessionStorage.setItem('vote.preferred', round) } catch { /* optional */ }
@@ -105,8 +105,8 @@ function waiting() {
   const ready = state === 'ready'
   const other = round === 'party' ? 'review' : 'party'
   const both = done && phase(other) === 'done'
-  const message = done ? (both ? '两项投票均已完成，可以关闭页面。' : '本轮选票已收到，无需再次提交。')
-    : ready ? '请等主持人开启投票，页面会自动更新。' : '本轮已停止接收选票。'
+  const message = done ? (both ? '两项投票均已完成，可以关闭页面。' : '选票已收到。')
+    : ready ? '主持人开始投票后，页面会自动更新。' : '本轮不再接收选票。'
   return `<div class="paper waiting" ${done ? 'id="receipt"' : ''} role="status">
     <div class="stamp ${done ? 'success' : ''}">${icon(done ? CircleCheck : ready ? Clock3 : LockKeyhole)}</div>
     <h2>${titles[round]}${done ? '已投票' : ready ? '尚未开始' : '已结束'}</h2>
@@ -117,8 +117,7 @@ function waiting() {
 
 function partyForm() {
   return `<div class="paper ballot">
-    <h2>请对两位同学分别表决</h2>
-    <p>每人选择一项，核对后一起提交。</p>
+    <h2 class="sr">请对两位同学分别表决</h2>
     ${data.party.map((name, i) => `
       <div class="person" role="group" aria-label="${html(name)}">
         <h3>${html(name)}</h3>
@@ -134,7 +133,7 @@ function partyForm() {
 function reviewForm() {
   return `<div class="paper ballot">
     <div class="review-head">
-      <div><h2>最多选择 4 人</h2><p>可选自己，再点一次可取消。</p></div>
+      <h2>最多选 4 人，可选自己</h2>
       <button id="abstain" aria-pressed="${abstain}"><i>${icon(Check)}</i>本轮弃选</button>
     </div>
     <div class="names" role="group" aria-label="评议名单">${data.review.map((name, i) => `
@@ -147,14 +146,13 @@ function reviewForm() {
 
 function render() {
   const open = phase(round) === 'open'
-  const warning = open && data.warn?.[round] ? `
-    <p class="warning">${icon(CircleAlert)}<span>相似设备已投过本轮。若你本人尚未投票，可以继续。</span></p>` : ''
+  const warning = open && data.temporary ? '<p class="warning">浏览器仅能临时记住投票状态。提交后请勿重复扫码。</p>' : open && data.warn?.[round] ? `
+    <p class="warning">${icon(CircleAlert)}<span>相似设备已投票。若你尚未投票，可以继续。</span></p>` : ''
   app.innerHTML = `${heading(data.title)}${tabs()}
     <p id="connection" role="alert"></p>
     <section id="panel" aria-label="${titles[round]}">
       ${warning}${open ? (round === 'party' ? partyForm() : reviewForm()) : waiting()}
     </section>
-    ${privacy}
     ${open ? `<div class="dock"><div class="actions">
       <div id="selection" aria-live="polite"></div>
       <button class="primary" id="preview">核对选票</button>
@@ -204,7 +202,7 @@ function confirmBallot() {
   dialog.innerHTML = `
     <h2 id="confirm-title">${empty ? '确认本轮弃选？' : '核对' + titles[round] + '选票'}</h2>
     <ul>${summary}</ul>
-    <p>提交后无法修改，请确认选择无误。</p>
+    <p>提交后不可修改。</p>
     <div class="pair">
       <button id="edit" autofocus>返回修改</button>
       <button id="submit" class="primary">${empty ? '确认弃选' : '确认提交'}</button>
@@ -237,6 +235,8 @@ function switchTo(next) {
 }
 
 app.addEventListener('click', e => {
+  const privacyDetail = $('privacy')
+  if (privacyDetail && !privacyDetail.contains(e.target)) privacyDetail.open = false
   const btn = e.target.closest('button')
   if (!btn || sending || dialog.hasAttribute('open')) return
   const { round: next, nameIndex, person, vote } = btn.dataset

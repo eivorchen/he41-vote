@@ -7,7 +7,10 @@
   "build": "node scripts/build.mjs",
   "test": "node --test tests/*.test.mjs",
   "test:api": "node tests/api.mjs",
-  "test:ui": "node tests/ui.mjs"
+  "test:ui": "node tests/ui.mjs",
+  "test:phone": "node tests/phone.mjs",
+  "build:host": "node scripts/build.mjs --host",
+  "check:public": "node scripts/check-public.mjs"
  },
  "dependencies": {
   "lucide": "1.94.0",

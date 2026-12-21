@@ -9,19 +9,20 @@ export function openLink(value) {
 }
 window.addEventListener('hashchange',()=>location.reload());
 
-let pending, roster, lastBox;
+let pending, roster, lastBox, temporary = false;
 const key=readKey();
 function browserToken(storageKey) {
   for (const kind of ['localStorage','sessionStorage']) {
     try {
       const storage=window[kind];
       const current=parseKey(storage.getItem(storageKey)||'');
-      if(current) return current;
+      if(current) { if(kind==='sessionStorage') temporary=true; return current; }
       storage.setItem(storageKey,randomKey());
       const saved=parseKey(storage.getItem(storageKey)||'');
-      if(saved) return saved;
+      if(saved) { if(kind==='sessionStorage') temporary=true; return saved; }
     } catch { /* Private tabs may deny persistent storage. */ }
   }
+  temporary=true;
   return randomKey();
 }
 function hints() {
@@ -51,7 +52,7 @@ export async function getStatus(){
   if(!roster||lastBox!==data.box){
     try{roster=await unseal(key,data.box);lastBox=data.box;} catch {throw problem('BAD_KEY');}
   }
-  return {...roster,states:data.states,used:data.used,warn:data.warn};
+  return {...roster,temporary,states:data.states,used:data.used,warn:data.warn};
 }
 export async function submitVote(round,choices){
   const {id,device,fp}=await credentials();

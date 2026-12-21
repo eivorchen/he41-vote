@@ -1,4 +1,4 @@
-import {createElement,Vote,UsersRound,UserRoundCheck,Download,Printer,ScanLine,RefreshCw,Copy,Check,LockKeyhole,X,ListChecks} from 'lucide';
+import {createElement,Vote,Download,Printer,ScanLine,RefreshCw,Copy,X,ListChecks} from 'lucide';
 import QRCode from 'qrcode';
 import {ballotUrl} from './config.js';
 import {meetingId,request,unseal,summarize,csvReport} from './core.js';
@@ -21,38 +21,36 @@ function flash(text) {
   toastId=setTimeout(()=>$('notice').textContent='',3400);
 }
 function shell(){
-  root.innerHTML=`<header><div class="brand"><span>${icon(Vote)}</span>现场投票 <b>主持台</b></div>
+  root.innerHTML=`<header><div class="brand"><span>${icon(Vote)}</span><h1 id="title">主持台</h1></div>
     <nav aria-label="选择会场"><button data-mode="live" aria-pressed="${!isDemo()}">正式会场</button><button data-mode="demo" aria-pressed="${isDemo()}">演练场</button></nav></header>
-    <div id="statusLine"><h1 id="title">连接会场中…</h1>
-      <div class="sync"><span id="stamp" role="status"></span><button id="refresh" aria-label="刷新状态">${icon(RefreshCw)}刷新</button></div>
+    <div id="statusLine"><button id="roster" disabled>${icon(ListChecks)}核对名单</button>
+      <div class="sync"><span id="stamp" role="status">连接中…</span><button id="refresh" aria-label="刷新状态">${icon(RefreshCw)}刷新</button></div>
     </div>
     <div id="error" role="alert"></div>
     <section id="board"></section><section id="results"></section>
-    <footer>${icon(LockKeyhole)}主持台含管理密钥，仅在本机使用。只分享投票链接或二维码。</footer>
     <div id="notice" role="status"></div><dialog id="modal" aria-labelledby="mtitle"></dialog>`;
   root.className=mode;
 }
 function card(r,d) {
   const st=d.states[r];
-  const sub=r==='party'? d.party.map(esc).join('、')+'，逐人表决' : d.n+' 人可选，含本人，最多 4 人';
-  return `<article class="control" data-card="${r}"><div class="row"><h2>${icon(r==='party'?UserRoundCheck:UsersRound)}${title[r]}</h2>
+  const sub=r==='party'? d.party.map(esc).join('、') : d.n+' 人，最多选 4 人，可自选';
+  return `<article class="control" data-card="${r}"><div class="row"><h2>${title[r]}</h2>
    <span class="state ${st}">${labels[st]}</span></div>
    <p>${sub}</p><div class="row bottom">
-   <div class="amount"><strong>${d.counts[r]}</strong> 张选票</div>
+   <div class="amount"><strong>${d.counts[r]}</strong> 票</div>
    ${st==='closed'?`<button data-results="${r}">查看结果</button>`:`<button class="${st==='ready'?'primary':'stop'}" data-change="${r}">${st==='ready'?'开始投票':'结束投票'}</button>`}</div></article>`;
 }
 function board(d) {
-  $('title').textContent=d.title+(isDemo()?' · 模拟投票':' · 会议投票');
-  $('board').innerHTML=`${isDemo()?'<aside>当前为演练场，使用虚拟名单。演练投票不计入正式结果。</aside>':''}
+  $('title').textContent=d.title+'主持台';
+  $('roster').disabled=false;
+  $('board').innerHTML=`${isDemo()?'<aside>演练数据与正式投票分开统计。</aside>':''}
     <div class="workspace">
-      <article class="qr"><h2>${isDemo()?'演练二维码':'现场二维码'}</h2>
-      <p>扫码后可在两项投票之间切换</p>
+      <article class="qr">
       <img width="248" height="248" src="${cachedQR[mode]}" alt="投票二维码">
-      <div class="actions"><button class="primary" id="project">${icon(ScanLine)}投屏</button><button id="copy">${icon(Copy)}复制链接</button></div></article>
+      <div class="actions"><button id="project">${icon(ScanLine)}投屏</button><button id="copy">${icon(Copy)}复制链接</button></div></article>
       <div class="controls">${rounds.map(r=>card(r,d)).join('')}</div>
     </div>
-    <div class="hint"><button id="roster">${icon(ListChecks)}核对名单（${d.n} 人）</button>
-    <span>两轮独立开关，截止后才显示该轮结果。</span></div>`;
+`;
   if(d.states[chart]!=='closed') chart=rounds.find(r=>d.states[r]==='closed')||'party';
   results();
 }
@@ -80,7 +78,7 @@ function screenText(){
   $('projectStatus').innerHTML=rounds.map(r=>`<div><b>${title[r]}</b><span>${labels[current.states[r]]}　${current.counts[r]} 票</span></div>`).join('');
 }
 function project(){
-  dialog(`<h2 id="mtitle">${esc(current.title)} · ${isDemo()?'模拟投票':'扫码投票'}</h2>
+  dialog(`<h2 id="mtitle">${esc(current.title)}${isDemo()?'模拟投票':'投票'}</h2>
     <img src="${cachedQR[mode]}" alt="手机扫码投票"><div id="projectStatus"></div><p id="projectError" role="alert"></p>`,'projector');
   screenText();
 }
@@ -89,7 +87,7 @@ function confirmChange(r) {
   if(!opening&&d.states[r]!=='open')return;
   const verb=opening?'开始':'结束';
   const action=verb+title[r];
-  dialog(`<div class="scope">${esc(d.title)} · ${isDemo()?'演练场':'正式会场'}</div>
+  dialog(`<div class="scope">${isDemo()?'演练场':'正式会场'}</div>
    <h2 id="mtitle">确认${action}？</h2><p>${opening?'持有本场链接的同学将可以提交本轮选票。':
    '已收到 '+d.counts[r]+' 张选票。截止后不能补投或重开，请先核实投票人数。'}</p>
    <div class="actions"><button id="back" autofocus>返回</button><button id="confirm" class="${opening?'primary':'stop'}">确认${verb}</button></div>`,'confirm');
@@ -134,7 +132,7 @@ async function update(change) {
     if(changed)board(current);
     screenText();
     if($('projectError'))$('projectError').textContent='';
-    $('stamp').textContent='已同步 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    $('stamp').textContent='同步于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
     $('error').textContent='';
     if(busy)flash(title[change.round]+(change.state==='open'?'已开始':'已结束'));
   }catch(e){
